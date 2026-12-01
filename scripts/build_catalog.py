@@ -12,6 +12,14 @@ checksum here, and the manifest it carries is what actually gets installed —
 the manifest in this file is what the catalog lists (name, description,
 version, platforms).
 
+A manifest is published with protojson, which spells an enum by name; the host
+reads this file with encoding/json, which accepts an enum only as its number
+and rejects the whole index when it meets a name, hiding every plugin in the
+repository. Each manifest therefore goes through tools/normalize, which decodes
+it with protojson and encodes it again with encoding/json — the one form both
+readers accept. Building the catalog needs Go, for that tool and for
+tools/verify.
+
 Everything is derived from the release, so nothing here can drift from what was
 published: the manifest is read from the release's tag and every checksum comes
 from the release's own checksums.txt (or from the asset itself when a release
@@ -24,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -55,6 +64,34 @@ def latest_release(repository: str) -> dict:
 def plugin_manifest(repository: str, tag: str) -> dict:
     raw = fetch(f"{RAW}/{repository}/{tag}/manifest.json")
     return json.loads(raw)
+
+
+def host_readable_manifests(manifests: list[dict]) -> list[dict]:
+    """Returns the manifests in the JSON form the host's catalog reader decodes.
+
+    A plugin publishes its manifest with protojson, which spells an enum by
+    name; the host decodes the catalog with encoding/json, which accepts an
+    enum only as its number and rejects the whole repository index when it
+    meets a name. tools/normalize decodes each manifest with protojson and
+    encodes it again with encoding/json, which protojson reads back unchanged.
+    """
+    try:
+        result = subprocess.run(
+            ["go", "run", "./tools/normalize"],
+            input=json.dumps(manifests),
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+    except FileNotFoundError:
+        raise SystemExit(
+            "the catalog needs Go on PATH: scripts/build_catalog.py passes every "
+            "manifest through tools/normalize, which rewrites the manifest's enum "
+            "fields into the form the host reads"
+        ) from None
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(f"tools/normalize failed: {error.stderr.strip()}") from None
+    return json.loads(result.stdout)
 
 
 def release_checksums(assets: dict[str, dict]) -> dict[str, str]:
@@ -166,6 +203,10 @@ def main() -> int:
         entries.append(entry)
 
     entries.sort(key=lambda entry: entry["manifest"]["plugin_id"])
+    # The host reads this file with encoding/json, while a plugin publishes its
+    # manifest with protojson; see host_readable_manifests.
+    for entry, manifest in zip(entries, host_readable_manifests([entry["manifest"] for entry in entries])):
+        entry["manifest"] = manifest
     catalog = {"plugins": entries}
     rendered = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
 

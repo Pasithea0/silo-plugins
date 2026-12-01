@@ -56,6 +56,10 @@ func main() {
 	if len(index.Plugins) == 0 {
 		fail("%s lists no plugins", path)
 	}
+	if err := checkHostRead(data); err != nil {
+		problems++
+		fmt.Printf("FAIL %v\n", err)
+	}
 
 	for _, entry := range index.Plugins {
 		if err := checkEntry(entry.Manifest, entry.Binaries, entry.Tag); err != nil {
@@ -68,6 +72,32 @@ func main() {
 		fail("%d problem(s)", problems)
 	}
 	fmt.Printf("%s is valid: %d plugin(s)\n", path, len(index.Plugins))
+}
+
+// hostIndex mirrors the shape the host decodes a catalog into
+// (internal/plugins.RepositoryIndex in silo-server).
+type hostIndex struct {
+	Plugins []struct {
+		Manifest *pluginv1.PluginManifest `json:"manifest"`
+	} `json:"plugins"`
+}
+
+// checkHostRead decodes the catalog the way the host does. A plugin publishes
+// its manifest with protojson, but the host reads the index with
+// encoding/json, which rejects an enum spelled by name; one such field makes
+// the host skip the whole repository and list none of its plugins, while the
+// repository still shows as connected.
+func checkHostRead(data []byte) error {
+	var index hostIndex
+	if err := json.Unmarshal(data, &index); err != nil {
+		return fmt.Errorf("the host cannot decode this catalog and would list none of it: %w", err)
+	}
+	for _, entry := range index.Plugins {
+		if entry.Manifest == nil || entry.Manifest.GetPluginId() == "" {
+			return fmt.Errorf("the host reads a catalog entry with no plugin id")
+		}
+	}
+	return nil
 }
 
 func checkEntry(raw json.RawMessage, binaries map[string]binary, tag string) error {

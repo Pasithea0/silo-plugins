@@ -192,7 +192,7 @@
     {
       "manifest": {
         "plugin_id": "pasithea.tiny-subtitles",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "silo_api_version": "v1",
         "supported_platforms": [
           {
@@ -502,16 +502,16 @@
       "repo_url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles",
       "binaries": {
         "linux/amd64": {
-          "url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles/releases/download/v0.1.1/plugin-linux-amd64",
-          "checksum": "ea4f0536b50bef67b64219cd11ceaf4eb843cd95d0cf310cc4b6487bf9c266b7"
+          "url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles/releases/download/v0.1.2/plugin-linux-amd64",
+          "checksum": "b040b979b173dbfbf52c25b1341cc989b78036dbdcb958cbd27c88f6204d1413"
         },
         "linux/arm64": {
-          "url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles/releases/download/v0.1.1/plugin-linux-arm64",
-          "checksum": "015f4f0665c2973e36277468b82252f068e5f91c73a6e0be5c2bcd2cae5e2950"
+          "url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles/releases/download/v0.1.2/plugin-linux-arm64",
+          "checksum": "b7006c8cc6dc2afa273164c9a2c7ab72de8ae7be492e8826a7866fade4076ffd"
         }
       },
-      "tag": "v0.1.1",
-      "checksums_url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles/releases/download/v0.1.1/checksums.txt"
+      "tag": "v0.1.2",
+      "checksums_url": "https://github.com/Pasithea0/silo-plugin-tiny-subtitles/releases/download/v0.1.2/checksums.txt"
     }
   ]
 }
